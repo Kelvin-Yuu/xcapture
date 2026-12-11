@@ -1,5 +1,7 @@
 # XCapture
 
+[简体中文](README.md) · [English](README.en.md)
+
 抓取 X（Twitter）指定用户推文与媒体（最高画质）的桌面工具。全程本地运行，只有「登录 X」会打开系统真实浏览器，其余时间不出现任何网页。
 
 - 图形界面基于 ttkbootstrap，支持深/浅色主题切换
