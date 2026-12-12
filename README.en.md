@@ -40,6 +40,7 @@ output/<handle>/media_failed.jsonl # failed downloads, retried on the next run
 run.cmd login     :: open the real browser and sign in once
 run.cmd run       :: scrape according to config.yaml
 run.cmd collect <target-dir>   :: copy media into <handle>/<date> folders
+run.cmd clean     :: clear scrape cache (done markers, seen records, failures, quotas)
 app.cmd           :: launch the GUI
 ```
 
@@ -93,6 +94,9 @@ build.ps1 / build.cmd / Makefile / release.py   build and release
 ```
 
 ## FAQ
+
+**Want to re-scrape everything / progress looks wrong?**
+Click "清理缓存" (Clear cache) in the GUI, or run `run.cmd clean`. It removes the done markers (`.state/done.json`), per-user seen records (`output/<handle>/state.json`), media failure logs and the quota/cooldown state. Your account list, login session, `tweets.jsonl` and downloaded media are left untouched.
 
 **Stuck on a "verifying you are human" page?**
 X's Cloudflare challenge is blocking the request. Use "登录 X" to open the real browser, complete the verification and sign in, then close it and scrape again. Alternatively set `headful: true` and tick the checkbox manually — the scraper waits up to 180 seconds.

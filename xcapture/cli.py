@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 
 from .browser import (ensure_login, is_logged_in, launch_context,
                       launch_manual_login, pick_page)
+from .clean import clean_cache
 from .collect import run_collect
 from .config import Config
 from .media import MediaDownloader, probe_cdn
@@ -326,6 +327,28 @@ def _print_summary(summaries: List[Dict[str, Any]], cfg: Config) -> None:
     log("输出目录: %s" % cfg.output_dir)
 
 
+# ---------------------------------------------------------------- clean
+
+def cmd_clean(args) -> int:
+    # 清理与名单无关，跳过名单解析，避免名单里有无效应答时清不掉缓存
+    cfg = Config.load(args.config, users_override=[], require_users=False)
+    log("输出目录: %s" % cfg.output_dir)
+    log("状态目录: %s" % cfg.state_dir)
+    log("")
+
+    stats = clean_cache(cfg)
+    for path in stats["removed"]:
+        log("  删除 %s" % path)
+    for path in stats["failed"]:
+        log("  [失败] %s" % path)
+
+    log("")
+    log("完成：删除 %d 个缓存文件，涉及 %d 个用户。"
+        % (len(stats["removed"]), stats["users"]))
+    log("下次抓取会重新扫描时间窗：已写过的推文不会重复写入，已下载的媒体不会重复下载。")
+    return 0 if not stats["failed"] else 1
+
+
 # ---------------------------------------------------------------- app
 
 def cmd_app(args) -> int:
@@ -360,6 +383,10 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("dest", help="目标目录，如 ll_fes2_1114_1117（相对路径按配置目录解析）")
     collect.add_argument("-c", "--config", default="config.yaml", help="配置文件路径")
     collect.set_defaults(func=cmd_collect)
+
+    clean = sub.add_parser("clean", help="清理抓取缓存（完抓标记/已抓记录/失败记录/配额冷却）")
+    clean.add_argument("-c", "--config", default="config.yaml", help="配置文件路径")
+    clean.set_defaults(func=cmd_clean)
 
     app = sub.add_parser("app", help="启动桌面图形界面（默认，无需命令行）")
     app.set_defaults(func=cmd_app)

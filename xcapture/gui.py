@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import ttkbootstrap as tb
 
 from . import cli
+from .clean import clean_cache
 from .config import Config, _clean_tags, clean_handle
 from .defaults import ensure_config
 
@@ -650,6 +651,9 @@ class App:
         self.open_btn = tb.Button(buttons, text="打开输出目录", bootstyle="secondary-outline",
                                   command=self._on_open_output)
         self.open_btn.pack(side="left", padx=(10, 0))
+        self.clean_btn = tb.Button(buttons, text="清理缓存", bootstyle="secondary-outline",
+                                   command=self._on_clean)
+        self.clean_btn.pack(side="left", padx=(10, 0))
 
         progress = tb.Frame(run)
         progress.grid(row=1, column=0, sticky="ew", pady=(16, 0))
@@ -1126,6 +1130,35 @@ class App:
             return
         os.startfile(path)
 
+    def _on_clean(self) -> None:
+        if self.running:
+            return
+        confirmed = messagebox.askyesno(
+            "清理缓存",
+            "将清除以下抓取缓存：\n"
+            "· 完抓标记 .state/done.json\n"
+            "· 配额与冷却 .state/quota.json、cooldown.json\n"
+            "· 各用户的已抓记录 output/<用户>/state.json\n"
+            "· 媒体失败记录 output/<用户>/media_failed.jsonl\n\n"
+            "不会删除：名单、登录态、tweets.jsonl 和已下载的媒体。\n"
+            "清理后下次抓取会重新扫描时间窗。\n\n确定继续？")
+        if not confirmed:
+            return
+        try:
+            stats = clean_cache(Config.load(CONFIG_PATH, users_override=[],
+                                            require_users=False))
+        except Exception as exc:
+            messagebox.showerror("清理失败", str(exc))
+            return
+
+        count = len(stats["removed"])
+        self._log("")
+        self._log("[清理] 已删除 %d 个缓存文件，涉及 %d 个用户。" % (count, stats["users"]),
+                  "title")
+        for path in stats["failed"]:
+            self._log("[清理] 删除失败: %s" % path, "err")
+        self.status_var.set("已清理 %d 个缓存文件" % count)
+
     def _finish(self, kind: str, code: int) -> None:
         self.running = False
         self._set_buttons("idle")
@@ -1143,7 +1176,7 @@ class App:
         idle = mode == "idle"
         state = "normal" if idle else "disabled"
         for button in (self.run_btn, self.login_btn, self.save_btn,
-                       self.collect_btn, self.browse_btn):
+                       self.collect_btn, self.browse_btn, self.clean_btn):
             button.configure(state=state)
         self.stop_btn.configure(state="disabled" if idle else "normal")
 

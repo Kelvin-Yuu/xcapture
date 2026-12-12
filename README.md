@@ -40,6 +40,7 @@ output/<用户名>/media_failed.jsonl # 下载失败的媒体，下次运行自�
 run.cmd login     :: 打开真实浏览器登录一次
 run.cmd run       :: 按 config.yaml 抓取
 run.cmd collect <目标目录>   :: 把 output 里的媒体按「推特名/日期」整理过去
+run.cmd clean     :: 清理抓取缓存（完抓标记/已抓记录/失败记录/配额冷却）
 app.cmd           :: 打开图形界面
 ```
 
@@ -93,6 +94,9 @@ build.ps1 / build.cmd / Makefile / release.py   构建与发布
 ```
 
 ## 常见问题
+
+**想重新抓一遍 / 进度看起来不对？**
+点界面里的「清理缓存」（或 `run.cmd clean`）：会清掉完抓标记 `.state/done.json`、各用户的已抓记录 `output/<用户>/state.json`、媒体失败记录 `output/<用户>/media_failed.jsonl`，以及配额与冷却状态 `.state/quota.json`／`cooldown.json`；不会动名单、登录态、`tweets.jsonl` 和已下载的媒体。
 
 **被「正在进行安全验证」挡住？**
 X 的 Cloudflare 人机验证会拦截请求。此时用「登录 X」打开真实浏览器完成验证并登录，关闭后再抓取；也可以把 `headful` 改成 `true` 手动点选验证（程序会等待最多 180 秒）。
